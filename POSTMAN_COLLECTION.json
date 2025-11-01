@@ -1,0 +1,166 @@
+{
+  "info": {
+    "name": "Authentication API",
+    "description": "Complete authentication API with signup, login, forgot password, and reset password functionality. All passwords are hashed using bcrypt before storage. Reset password tokens expire after 5 minutes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"securePassword123\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/auth/signup",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "auth", "signup"]
+            },
+            "description": "Creates a new user account with hashed password. Email must be unique.\n\n**Request Body:**\n- firstName (string, required): User's first name\n- lastName (string, required): User's last name\n- email (string, required): Unique email address\n- password (string, required): Password (min 6 characters)\n\n**Success Response (201):**\n```json\n{\n  \"message\": \"User created successfully\",\n  \"user\": {\n    \"id\": \"uuid\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"created_at\": \"2024-01-01T00:00:00Z\"\n  }\n}\n```\n\n**Error Responses:**\n- 400: Missing fields or password too short\n- 409: Email already exists\n- 500: Internal server error"
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"securePassword123\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/auth/login",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Authenticates user and returns JWT token (valid for 24 hours).\n\n**Request Body:**\n- email (string, required): User's email\n- password (string, required): User's password\n\n**Success Response (200):**\n```json\n{\n  \"message\": \"Login successful\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"user\": {\n    \"id\": \"uuid\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"email\": \"john.doe@example.com\"\n  }\n}\n```\n\n**Error Responses:**\n- 400: Missing email or password\n- 401: Invalid credentials\n- 500: Internal server error\n\n**Note:** Save the token from response to use in authenticated endpoints"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "description": "JWT token from login response"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:3000/api/auth/me",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Returns authenticated user's details. Requires valid JWT token in Authorization header.\n\n**Headers:**\n- Authorization: Bearer {token}\n\n**Success Response (200):**\n```json\n{\n  \"user\": {\n    \"id\": \"uuid\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"createdAt\": \"2024-01-01T00:00:00Z\",\n    \"updatedAt\": \"2024-01-01T00:00:00Z\"\n  }\n}\n```\n\n**Error Responses:**\n- 401: Missing or invalid token\n- 403: Token expired\n- 404: User not found\n- 500: Internal server error"
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john.doe@example.com\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/auth/forgot-password",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "auth", "forgot-password"]
+            },
+            "description": "Initiates password reset process. Generates a reset token valid for 5 minutes.\n\n**Request Body:**\n- email (string, required): User's registered email\n\n**Success Response (200):**\n```json\n{\n  \"message\": \"If an account exists with this email, a password reset link has been sent\"\n}\n```\n\n**Important Notes:**\n- Reset token expires in 5 minutes\n- Previous unused tokens are invalidated\n- For demo purposes, reset link is logged to console\n- In production, link should be sent via email service\n- Response is same whether email exists or not (security best practice)\n\n**Reset Link Format:**\nhttp://localhost:3000/reset-password?token={resetToken}\n\n**Error Responses:**\n- 400: Missing email\n- 500: Internal server error"
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"your-reset-token-here\",\n  \"newPassword\": \"newSecurePassword123\",\n  \"confirmPassword\": \"newSecurePassword123\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3000/api/auth/reset-password",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["api", "auth", "reset-password"]
+            },
+            "description": "Resets user password using valid reset token. Token must be unused and not expired.\n\n**Request Body:**\n- token (string, required): Reset token from forgot password email\n- newPassword (string, required): New password (min 6 characters)\n- confirmPassword (string, required): Must match newPassword\n\n**Success Response (200):**\n```json\n{\n  \"message\": \"Password has been reset successfully\"\n}\n```\n\n**Error Responses:**\n- 400: Missing fields, passwords don't match, password too short, invalid/expired/used token\n- 500: Internal server error\n\n**Token Validation:**\n- Must be valid (exists in database)\n- Must not be expired (< 5 minutes old)\n- Must not have been used previously\n- Token is marked as used after successful reset\n\n**Note:** After successful reset, user can login with new password"
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["health"]
+            },
+            "description": "Simple health check endpoint to verify API is running.\n\n**Success Response (200):**\n```json\n{\n  \"status\": \"OK\",\n  \"message\": \"Auth API is running\"\n}\n```"
+          },
+          "response": []
+        }
+      ],
+      "description": "Authentication endpoints for user management and password reset"
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "JWT token from login response. Set this after successful login."
+    }
+  ]
+}
